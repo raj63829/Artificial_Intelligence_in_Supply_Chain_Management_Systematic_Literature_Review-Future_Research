@@ -1,0 +1,74 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Shipments{% endblock %}
+{% block page_title %}Shipments{% endblock %}
+{% block page_subtitle %}Browse and filter all supply chain shipment records{% endblock %}
+{% block content %}
+
+<div class="card fi">
+  <div class="sh">
+    <div>
+      <div class="st">📦 Shipment Records</div>
+      <div class="stm">{{ total_db }} records in database · showing up to 200</div>
+    </div>
+    <a href="{% url 'upload' %}" class="btn btn-p">📤 Upload CSV</a>
+  </div>
+
+  <!-- Search Bar -->
+  <form method="get" class="sb">
+    <input class="si-inp" style="flex:1;min-width:180px;" type="text" name="q" value="{{ search }}" placeholder="🔍 Search by ID or category…">
+    <select class="si-inp" name="status" id="status-filter" onchange="this.form.submit()">
+      <option value="">All Status</option>
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-p">Search</button>
+    {% if search or status %}
+    <a href="{% url 'shipments' %}" class="btn btn-s">✕ Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th>Shipment ID</th><th>Category</th><th>Transport</th>
+          <th>Lead Time</th><th>Inventory</th><th>Distance (km)</th>
+          <th>Shipping Cost</th><th>Supplier ⭐</th><th>Risk</th>
+          <th>Fraud</th><th>Delivery</th><th>Satisfaction</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr>
+          <td><span class="b b-pr">{{ s.shipment_id }}</span></td>
+          <td>{{ s.product_category }}</td>
+          <td>{{ s.transport_mode }}</td>
+          <td>{{ s.lead_time_days }}d</td>
+          <td>{{ s.inventory_level }}</td>
+          <td>{{ s.distance_km }}</td>
+          <td>${{ s.shipping_cost }}</td>
+          <td>{{ s.supplier_rating }}</td>
+          <td>
+            {% with rl=s.risk_level %}
+              {% if rl == 'Low' %}<span class="b b-lo">Low</span>
+              {% elif rl == 'Medium' %}<span class="b b-md">Medium</span>
+              {% else %}<span class="b b-hi">High</span>{% endif %}
+            {% endwith %}
+          </td>
+          <td>{% if s.fraud_flag %}<span class="b b-fr">Fraud</span>{% else %}<span class="b b-sf">Clean</span>{% endif %}</td>
+          <td>
+            {% if s.delivery_status == 'On Time' %}<span class="b b-ot">On Time</span>
+            {% elif s.delivery_status == 'Delayed' %}<span class="b b-dl">Delayed</span>
+            {% else %}<span class="b b-cn">Cancelled</span>{% endif %}
+          </td>
+          <td>{{ s.customer_satisfaction }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="12" style="text-align:center;padding:30px;color:var(--muted);">No shipments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

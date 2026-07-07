@@ -1,0 +1,68 @@
+{% extends 'scm_app/base.html' %}
+{% load scm_filters %}
+{% block title %}Upload Dataset{% endblock %}
+{% block page_title %}Upload Dataset{% endblock %}
+{% block page_subtitle %}Import your supply chain CSV into the database{% endblock %}
+{% block content %}
+<div class="g2">
+  <div>
+    <div class="card fi">
+      <div class="card-title">📤 Upload CSV File</div>
+      {% if message %}
+        {% if message.type == 'success' %}
+        <div class="al al-ok">✅ {{ message.text }}</div>
+        {% else %}
+        <div class="al al-er">❌ {{ message.text }}</div>
+        {% endif %}
+      {% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="fg">
+          <label class="fl">Select CSV File</label>
+          <input class="fc" type="file" name="csv_file" id="csv_file" accept=".csv" required>
+          <div class="fh">Upload: <code>AI_Supply_Chain_Management_Dataset_50000.csv</code></div>
+        </div>
+        <div style="margin-top:6px;">
+          <button type="submit" class="btn btn-p btn-lg btn-bl">📤 Import to Database</button>
+        </div>
+      </form>
+      <div style="margin-top:18px;padding:12px;background:rgba(99,102,241,.05);border-radius:8px;border:1px solid rgba(99,102,241,.15);">
+        <div style="font-size:.8rem;font-weight:700;color:#6366f1;margin-bottom:8px;">ℹ️ Current Database</div>
+        <div style="font-size:.85rem;"><strong>{{ db_count }}</strong> shipment records in database.</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:4px;">Uploading will replace all existing records.</div>
+      </div>
+    </div>
+
+    <div class="card fi" style="margin-top:16px;">
+      <div class="card-title">🔗 Quick Links</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{% url 'shipments' %}" class="btn btn-s">📦 View Shipments Table</a>
+        <a href="{% url 'dashboard' %}" class="btn btn-s">📊 Back to Dashboard</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card fi">
+    <div class="card-title">📋 Required CSV Columns</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">Your CSV must contain these 16 columns:</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>#</th><th>Column Name</th><th>Type</th></tr></thead>
+        <tbody>
+          {% for col in "shipment_id,product_category,supplier_rating,lead_time_days,inventory_level,demand_forecast,actual_demand,transport_mode,distance_km,shipping_cost,warehouse_utilization,delay_hours,risk_score,fraud_flag,delivery_status,customer_satisfaction"|split:"," %}
+          <tr>
+            <td><span class="b b-pr">{{ forloop.counter }}</span></td>
+            <td><code style="font-size:.8rem;">{{ col }}</code></td>
+            <td style="font-size:.78rem;color:var(--muted);">
+              {% if col == "shipment_id" or col == "product_category" or col == "transport_mode" or col == "delivery_status" %}Text
+              {% elif col == "supplier_rating" or col == "shipping_cost" or col == "warehouse_utilization" or col == "risk_score" or col == "customer_satisfaction" %}Float
+              {% else %}Integer{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,249 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Model Training Dashboard{% endblock %}
+{% block page_title %}Model Training Pipeline{% endblock %}
+{% block page_subtitle %}Train, evaluate, and save all 8+ Machine Learning models from the web console{% endblock %}
+
+{% block extra_head %}
+<style>
+  .terminal-box {
+    background: #090c10;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85rem;
+    color: #39ff14;
+    height: 380px;
+    overflow-y: auto;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+  .terminal-header {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .terminal-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .dot-red { background: #ff5f56; }
+  .dot-yellow { background: #ffbd2e; }
+  .dot-green { background: #27c93f; }
+  .terminal-title {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    margin-left: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .training-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--warning);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0% {
+      transform: scale(0.95);
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    }
+    70% {
+      transform: scale(1);
+      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0);
+    }
+    100% {
+      transform: scale(0.95);
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="g2">
+  <!-- Console and Control Panel -->
+  <div class="card fi">
+    <div class="card-title">⚙️ Training Console</div>
+    
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div id="status-badge" class="training-indicator">
+        <span class="pulse-dot" style="display:none;" id="pulse-indicator"></span>
+        <span id="status-text" style="color:var(--muted)">Idle — Ready to train models</span>
+      </div>
+      <button id="btn-train" class="btn btn-p" onclick="startTraining()">🚀 Start Model Training</button>
+    </div>
+
+    <div class="terminal-header">
+      <div class="terminal-dot dot-red"></div>
+      <div class="terminal-dot dot-yellow"></div>
+      <div class="terminal-dot dot-green"></div>
+      <div class="terminal-title">train_models.py console logs</div>
+    </div>
+    <div id="terminal" class="terminal-box">Console output will appear here when training starts...</div>
+  </div>
+
+  <!-- Real-time Model Accuracy Results -->
+  <div class="card fi">
+    <div class="card-title">🎯 Model Accuracies & Metrics</div>
+    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">Accuracy metrics loaded directly from trained output metadata:</p>
+    
+    <div id="metrics-container" style="display:flex; flex-direction:column; gap:12px;">
+      {% if has_metrics %}
+        {% for name, m in metrics.items %}
+        <div class="metric-card" style="padding:12px; border:1px solid var(--border); border-radius:var(--rs); background:rgba(255,255,255,0.4);" data-model="{{ name }}">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--primary); margin-bottom:6px;">{{ name }}</div>
+          <div class="mr">
+            <span class="mlb" style="width:70px;">Accuracy</span>
+            <div class="mb-bar"><div class="mb-fill" style="width:{{ m.accuracy }}%; background:#6366f1;"></div></div>
+            <span class="mv">{{ m.accuracy }}%</span>
+          </div>
+          <div style="display:flex; gap:14px; font-size:0.75rem; color:var(--muted);">
+            <span>Precision: <strong style="color:var(--text);">{{ m.precision }}%</strong></span>
+            <span>Recall: <strong style="color:var(--text);">{{ m.recall }}%</strong></span>
+            <span>F1: <strong style="color:var(--text);">{{ m.f1 }}%</strong></span>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div id="no-metrics-alert" class="al al-wa">⚠️ No metrics loaded yet. Run training to generate model statistics.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  let pollInterval = null;
+
+  // Run on page load to check if training is already running
+  document.addEventListener("DOMContentLoaded", function() {
+    checkStatus();
+  });
+
+  function startTraining() {
+    const btn = document.getElementById("btn-train");
+    btn.disabled = true;
+    btn.textContent = "⌛ Starting...";
+    btn.style.opacity = "0.6";
+
+    fetch("{% url 'start_training' %}", {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": "{{ csrf_token }}"
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if(data.status === "success") {
+        document.getElementById("terminal").textContent = "Initialising subprocess...\n";
+        document.getElementById("status-text").textContent = "Training Pipeline Active";
+        document.getElementById("status-text").style.color = "var(--warning)";
+        document.getElementById("pulse-indicator").style.display = "inline-block";
+        startPolling();
+      } else {
+        alert("Error starting training: " + data.message);
+        btn.disabled = false;
+        btn.textContent = "🚀 Start Model Training";
+        btn.style.opacity = "1";
+      }
+    })
+    .catch(err => {
+      alert("Error starting training: " + err);
+      btn.disabled = false;
+      btn.textContent = "🚀 Start Model Training";
+      btn.style.opacity = "1";
+    });
+  }
+
+  function startPolling() {
+    if(pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(checkStatus, 1000);
+  }
+
+  function stopPolling() {
+    if(pollInterval) {
+      clearInterval(pollInterval);
+      pollInterval = null;
+    }
+  }
+
+  function checkStatus() {
+    fetch("{% url 'training_status' %}")
+    .then(res => res.json())
+    .then(data => {
+      const term = document.getElementById("terminal");
+      const btn = document.getElementById("btn-train");
+      const statusText = document.getElementById("status-text");
+      const pulseIndicator = document.getElementById("pulse-indicator");
+
+      if (data.logs) {
+        term.textContent = data.logs;
+        term.scrollTop = term.scrollHeight; // Auto scroll to bottom
+      }
+
+      if(data.status === "running") {
+        btn.disabled = true;
+        btn.textContent = "⚡ Training Pipeline Running...";
+        btn.style.opacity = "0.6";
+        statusText.textContent = "Training Pipeline Active";
+        statusText.style.color = "var(--warning)";
+        pulseIndicator.style.display = "inline-block";
+        if(!pollInterval) startPolling();
+      } else {
+        stopPolling();
+        btn.disabled = false;
+        btn.textContent = "🚀 Start Model Training";
+        btn.style.opacity = "1";
+        statusText.textContent = "Idle — Ready to train models";
+        statusText.style.color = "var(--muted)";
+        pulseIndicator.style.display = "none";
+
+        // If metrics are returned, dynamically render them
+        if (data.metrics && Object.keys(data.metrics).length > 0) {
+          const container = document.getElementById("metrics-container");
+          container.innerHTML = ""; // Clear existing
+          
+          Object.entries(data.metrics).forEach(([name, m]) => {
+            const card = document.createElement("div");
+            card.className = "metric-card";
+            card.style = "padding:12px; border:1px solid var(--border); border-radius:var(--rs); background:rgba(255,255,255,0.4); animation:fiu .4s ease both;";
+            card.innerHTML = `
+              <div style="font-size:0.82rem; font-weight:700; color:var(--primary); margin-bottom:6px;">${name}</div>
+              <div class="mr">
+                <span class="mlb" style="width:70px;">Accuracy</span>
+                <div class="mb-bar"><div class="mb-fill" style="width:${m.accuracy}%; background:#6366f1;"></div></div>
+                <span class="mv">${m.accuracy}%</span>
+              </div>
+              <div style="display:flex; gap:14px; font-size:0.75rem; color:var(--muted);">
+                <span>Precision: <strong style="color:var(--text);">${m.precision}%</strong></span>
+                <span>Recall: <strong style="color:var(--text);">${m.recall}%</strong></span>
+                <span>F1: <strong style="color:var(--text);">${m.f1}%</strong></span>
+              </div>
+            `;
+            container.appendChild(card);
+          });
+        }
+      }
+    })
+    .catch(err => console.error("Error checking status:", err));
+  }
+</script>
+{% endblock %}

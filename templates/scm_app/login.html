@@ -1,0 +1,31 @@
+{% extends 'scm_app/base.html' %}
+{% block auth_content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-li">🔗</div>
+      <h1>Welcome back</h1>
+      <p>Sign in to SCM Pro — AI Supply Chain System</p>
+    </div>
+    {% if form.errors %}
+    <div class="auth-err">⚠️ Invalid username or password. Please try again.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="auth-fg">
+        <label class="auth-lbl">Username</label>
+        <input class="auth-inp" type="text" name="username" id="id_username" placeholder="Enter username" autocomplete="username" required>
+      </div>
+      <div class="auth-fg">
+        <label class="auth-lbl">Password</label>
+        <input class="auth-inp" type="password" name="password" id="id_password" placeholder="Enter password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="auth-btn">Sign In →</button>
+    </form>
+    <div class="auth-div">Don't have an account? <a href="{% url 'register' %}" class="auth-link">Register here</a></div>
+    <div style="margin-top:14px;padding:10px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:8px;font-size:.75rem;color:#9ca3af;text-align:center;">
+      🔑 Default credentials: <strong style="color:#d1d5db;">admin</strong> / <strong style="color:#d1d5db;">admin123</strong>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ user.username }}! Here's your supply chain overview.{% endblock %}
+{% block content %}
+
+<!-- KPI Cards -->
+<div class="g4">
+  <div class="sc ind fi fi1">
+    <div class="si ind">📦</div>
+    <div class="sl">Total Records</div>
+    <div class="sv ind">{{ total }}</div>
+    <div class="ss">Dataset shipments</div>
+  </div>
+  <div class="sc em fi fi2">
+    <div class="si em">✅</div>
+    <div class="sl">On-Time Delivery</div>
+    <div class="sv em">{{ on_time_pct }}%</div>
+    <div class="ss">Delivered on schedule</div>
+  </div>
+  <div class="sc am fi fi3">
+    <div class="si am">⭐</div>
+    <div class="sl">Avg Supplier Rating</div>
+    <div class="sv am">{{ avg_rating }}</div>
+    <div class="ss">Out of 5.0 scale</div>
+  </div>
+  <div class="sc re fi fi4">
+    <div class="si re">🚨</div>
+    <div class="sl">Fraud Cases</div>
+    <div class="sv re">{{ fraud_count }}</div>
+    <div class="ss">Flagged transactions</div>
+  </div>
+</div>
+
+<div class="g4" style="margin-top:0;">
+  <div class="sc vi fi fi1">
+    <div class="si vi">🔄</div>
+    <div class="sl">Delayed Shipments</div>
+    <div class="sv vi">{{ delayed_pct }}%</div>
+    <div class="ss">Of total shipments</div>
+  </div>
+  <div class="sc cy fi fi2">
+    <div class="si cy">⚠️</div>
+    <div class="sl">Avg Risk Score</div>
+    <div class="sv cy">{{ avg_risk }}</div>
+    <div class="ss">0.0 – 1.0 scale</div>
+  </div>
+  <div class="sc em fi fi3">
+    <div class="si em">😊</div>
+    <div class="sl">Avg Satisfaction</div>
+    <div class="sv em">{{ avg_sat }}</div>
+    <div class="ss">Customer rating / 5</div>
+  </div>
+  <div class="sc ind fi fi4">
+    <div class="si ind">🤖</div>
+    <div class="sl">ML Models</div>
+    <div class="sv ind">{% if metrics %}{{ metrics|length }}+{% else %}0{% endif %}</div>
+    <div class="ss">Trained & deployed</div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="g3 fi">
+  <div class="card">
+    <div class="card-title">🚚 Delivery Status</div>
+    <div class="cw"><canvas id="cDelivery"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📦 Product Categories</div>
+    <div class="cw"><canvas id="cCategory"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">⚠️ Risk Levels</div>
+    <div class="cw"><canvas id="cRisk"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts Row 2 + ML Performance -->
+<div class="g2 fi">
+  <div class="card">
+    <div class="card-title">🤖 ML Model Accuracy</div>
+    {% if metrics %}
+      {% for name, m in metrics.items %}
+      <div class="mr">
+        <span class="mlb" style="width:140px;font-size:.76rem;">{{ name }}</span>
+        <div class="mb-bar"><div class="mb-fill" style="width:{{ m.accuracy }}%;background:linear-gradient(90deg,#6366f1,#8b5cf6);"></div></div>
+        <span class="mv" style="color:#6366f1;">{{ m.accuracy }}%</span>
+      </div>
+      {% endfor %}
+      {% if best_model %}
+      <div style="margin-top:12px;padding:9px 13px;background:rgba(99,102,241,.07);border-radius:8px;border:1px solid rgba(99,102,241,.15);font-size:.8rem;">
+        🏆 <strong>Best Model:</strong> {{ best_model }}
+      </div>
+      {% endif %}
+    {% else %}
+      <p class="text-muted" style="font-size:.83rem;">No metrics found. Run <code>python ml_models/train_models.py</code></p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-title">🚂 Transport Modes</div>
+    <div class="cw"><canvas id="cTransport"></canvas></div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card fi">
+  <div class="card-title">⚡ Quick Actions</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="{% url 'prediction' %}" class="btn btn-p">🚚 Predict Delivery</a>
+    <a href="{% url 'demand_forecast' %}" class="btn btn-s">📈 Forecast Demand</a>
+    <a href="{% url 'fraud_detection' %}" class="btn btn-s">🛡️ Detect Fraud</a>
+    <a href="{% url 'risk_analysis' %}" class="btn btn-s">⚠️ Analyze Risk</a>
+    <a href="{% url 'supplier_performance' %}" class="btn btn-s">⭐ Supplier Analysis</a>
+    <a href="{% url 'visualizations' %}" class="btn btn-s">📊 Charts</a>
+    <a href="{% url 'shipments' %}" class="btn btn-s">📦 Shipments</a>
+    <a href="{% url 'upload' %}" class="btn btn-s">📤 Upload Data</a>
+  </div>
+</div>
+
+<script>
+const C=['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316'];
+const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:'Inter',size:11},boxWidth:12}}}};
+new Chart('cDelivery',{type:'doughnut',data:{labels:{{ ds_labels|safe }},datasets:[{data:{{ ds_values|safe }},backgroundColor:C,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},options:{...opts,cutout:'62%'}});
+new Chart('cCategory',{type:'bar',data:{labels:{{ cat_labels|safe }},datasets:[{data:{{ cat_values|safe }},backgroundColor:C,borderRadius:5}]},options:{...opts,plugins:{...opts.plugins,legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{family:'Inter',size:9}}},y:{grid:{color:'#f3f4f6'},ticks:{font:{family:'Inter',size:9}}}}}});
+new Chart('cRisk',{type:'pie',data:{labels:{{ risk_labels|safe }},datasets:[{data:{{ risk_values|safe }},backgroundColor:['#10b981','#f59e0b','#ef4444'],borderWidth:2,borderColor:'#fff',hoverOffset:6}]},options:opts});
+new Chart('cTransport',{type:'bar',data:{labels:{{ tm_labels|safe }},datasets:[{data:{{ tm_values|safe }},backgroundColor:['#6366f1','#8b5cf6','#06b6d4','#10b981'],borderRadius:5}]},options:{...opts,indexAxis:'y',plugins:{...opts.plugins,legend:{display:false}},scales:{x:{grid:{color:'#f3f4f6'}},y:{grid:{display:false}}}}});
+</script>
+{% endblock %}

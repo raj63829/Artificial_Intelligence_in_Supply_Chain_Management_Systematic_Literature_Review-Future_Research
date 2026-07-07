@@ -1,0 +1,29 @@
+============================================================
+  AI SCM - Full Model Training Pipeline
+============================================================
+  Reading CSV...
+
+[1/4] Delivery Status Classifiers
+  Training Random Forest... Acc=75.23%  F1=64.62%
+  Training Logistic Regression... Acc=75.24%  F1=64.61%
+  Training Decision Tree... Acc=74.91%  F1=64.82%
+  Training Gradient Boosting... Acc=75.21%  F1=64.62%
+  Training KNN... Acc=71.11%  F1=64.61%
+  Training XGBoost... Acc=74.87%  F1=64.58%
+  -> delay_model.pkl = Logistic Regression
+
+[2/4] Demand Forecast Regressors
+  Training RF Demand... R^2=-0.028  MAE=2490.52
+  Training XGB Demand... R^2=-0.0616  MAE=2517.12
+
+[3/4] Fraud Detection Classifiers
+  Training LR Fraud... Acc=50.19%  F1=46.22%
+  Training RF Fraud... Acc=50.22%  F1=48.28%
+
+[4/4] Risk Analysis Classifier
+  Training XGB Risk... Acc=33.89%  F1=33.86%
+
+Generating charts...
+
+[OK] All models trained and saved!
+============================================================

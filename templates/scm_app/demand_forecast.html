@@ -1,0 +1,134 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Demand Forecasting{% endblock %}
+{% block page_title %}Demand Forecasting{% endblock %}
+{% block page_subtitle %}Predict future product demand using Random Forest & XGBoost Regressors{% endblock %}
+{% block content %}
+<div class="g2">
+  <!-- Form -->
+  <div class="card fi">
+    <div class="card-title">📈 Enter Forecast Parameters</div>
+    {% if error %}<div class="al al-er">❌ {{ error }}</div>{% endif %}
+    {% if not metrics %}
+    <div class="al al-wa">⚠️ Demand models not found. Please run <code>python ml_models/train_models.py</code> first.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="fg">
+        <label class="fl">Forecasting Algorithm</label>
+        <select class="fc" name="model_name" id="model_name">
+          {% for val, label in model_list %}
+          <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Product Category</label>
+          <select class="fc" name="product_category" id="product_category">
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fl">Transport Mode</label>
+          <select class="fc" name="transport_mode" id="transport_mode">
+            {% for t in transports %}<option>{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Inventory Level</label>
+          <input class="fc" type="number" name="inventory_level" id="inventory_level" value="500" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Supplier Rating (1–5)</label>
+          <input class="fc" type="number" name="supplier_rating" id="supplier_rating" step="0.1" min="1" max="5" value="3.5" required>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Distance (km)</label>
+          <input class="fc" type="number" name="distance_km" id="distance_km" value="1000" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Lead Time (days)</label>
+          <input class="fc" type="number" name="lead_time_days" id="lead_time_days" value="10" required>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Shipping Cost ($)</label>
+          <input class="fc" type="number" name="shipping_cost" id="shipping_cost" step="0.01" value="500" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Warehouse Utilization (%)</label>
+          <input class="fc" type="number" name="warehouse_utilization" id="warehouse_utilization" step="0.1" min="0" max="100" value="70" required>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Delay Hours</label>
+        <input class="fc" type="number" name="delay_hours" id="delay_hours" value="0" required>
+      </div>
+      <button type="submit" class="btn btn-p btn-lg btn-bl">📈 Forecast Demand</button>
+    </form>
+  </div>
+
+  <!-- Result + Metrics -->
+  <div>
+    {% if result %}
+    <div class="card fi">
+      <div class="card-title">🎯 Forecast Result</div>
+      <div class="rc rc-{% if result.level == 'High' %}hi{% elif result.level == 'Low' %}lo{% else %}md{% endif %}">
+        <div class="rl">
+          {% if result.level == 'High' %}🔺{% elif result.level == 'Low' %}🔻{% else %}➡️{% endif %}
+          {{ result.demand|floatformat:0 }} Units
+        </div>
+        <div class="rs">Demand Level: <strong>{{ result.level }}</strong> · Model: {{ result.model }}</div>
+      </div>
+      <div style="margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
+        <div style="padding:12px;background:{% if result.level == 'High' %}rgba(239,68,68,.08){% elif result.level == 'Low' %}rgba(16,185,129,.08){% else %}rgba(245,158,11,.08){% endif %};border-radius:8px;">
+          <div style="font-size:.72rem;color:var(--muted);font-weight:600;">FORECAST</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--text);">{{ result.demand|floatformat:0 }}</div>
+          <div style="font-size:.7rem;color:var(--muted);">Units</div>
+        </div>
+        <div style="padding:12px;background:rgba(99,102,241,.08);border-radius:8px;">
+          <div style="font-size:.72rem;color:var(--muted);font-weight:600;">LEVEL</div>
+          <div style="font-size:1.3rem;font-weight:800;color:#6366f1;">{{ result.level }}</div>
+          <div style="font-size:.7rem;color:var(--muted);">Demand</div>
+        </div>
+        <div style="padding:12px;background:rgba(139,92,246,.08);border-radius:8px;">
+          <div style="font-size:.72rem;color:var(--muted);font-weight:600;">ALGORITHM</div>
+          <div style="font-size:.9rem;font-weight:800;color:#8b5cf6;">{{ result.model }}</div>
+          <div style="font-size:.7rem;color:var(--muted);">Regressor</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if metrics %}
+    <div class="card fi" style="margin-top:16px;">
+      <div class="card-title">📊 Model Performance</div>
+      {% for mname, m in metrics.items %}
+      <div style="margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:var(--rs);">
+        <div style="font-size:.82rem;font-weight:700;margin-bottom:8px;color:var(--primary);">{{ mname }}</div>
+        <div class="mr"><span class="mlb" style="width:50px;">R²</span><div class="mb-bar"><div class="mb-fill" style="width:{{ m.r2|floatformat:0 }}%;background:#6366f1;"></div></div><span class="mv">{{ m.r2 }}</span></div>
+        <div style="display:flex;gap:14px;font-size:.78rem;color:var(--muted);">
+          <span>MAE: <strong style="color:var(--text);">{{ m.mae }}</strong></span>
+          <span>RMSE: <strong style="color:var(--text);">{{ m.rmse }}</strong></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card fi" style="margin-top:16px;">
+      <div class="card-title">🔗 Related Modules</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{% url 'prediction' %}" class="btn btn-s">🚚 Delivery Prediction</a>
+        <a href="{% url 'risk_analysis' %}" class="btn btn-s">⚠️ Risk Analysis</a>
+        <a href="{% url 'visualizations' %}" class="btn btn-s">📊 Visualizations</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

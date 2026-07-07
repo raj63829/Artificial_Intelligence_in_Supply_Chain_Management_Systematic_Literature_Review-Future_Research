@@ -1,0 +1,37 @@
+# Large ML Model files (exceed GitHub 100MB limit)
+ml_models/*.pkl
+ml_models/*.h5
+ml_models/*.joblib
+ml_models/*.model
+ml_models/*.pt
+ml_models/*.pth
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.env
+.venv
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# OS
+.DS_Store
+Thumbs.db

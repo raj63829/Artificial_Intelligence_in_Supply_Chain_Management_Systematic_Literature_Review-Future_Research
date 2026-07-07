@@ -1,0 +1,133 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Model Metrics{% endblock %}
+{% block page_title %}Model Metrics{% endblock %}
+{% block page_subtitle %}Accuracy, Precision, Recall, F1-Score and Confusion Matrix for each model{% endblock %}
+{% block content %}
+
+{% if metrics %}
+<!-- Model Selector Tabs -->
+<div class="mt-wrap fi">
+  {% for name in metrics.keys %}
+  <a href="?model={{ name }}" class="mt {% if selected == name %}active{% endif %}">{{ name }}</a>
+  {% endfor %}
+</div>
+
+<!-- Overall Summary -->
+<div class="g4 fi">
+  <div class="sc ind fi1">
+    <div class="si ind">🎯</div>
+    <div class="sl">Accuracy</div>
+    <div class="sv ind">{{ detail.accuracy }}%</div>
+    <div class="ss">{{ selected }}</div>
+  </div>
+  <div class="sc vi fi2">
+    <div class="si vi">🔬</div>
+    <div class="sl">Precision</div>
+    <div class="sv vi">{{ detail.precision }}%</div>
+    <div class="ss">Weighted avg</div>
+  </div>
+  <div class="sc em fi3">
+    <div class="si em">📡</div>
+    <div class="sl">Recall</div>
+    <div class="sv em">{{ detail.recall }}%</div>
+    <div class="ss">Weighted avg</div>
+  </div>
+  <div class="sc am fi4">
+    <div class="si am">⚡</div>
+    <div class="sl">F1-Score</div>
+    <div class="sv am">{{ detail.f1 }}%</div>
+    <div class="ss">Weighted avg</div>
+  </div>
+</div>
+
+<div class="g2 fi">
+  <!-- Metric Bars -->
+  <div class="card">
+    <div class="card-title">📊 {{ selected }} — Metric Breakdown</div>
+    <div class="mr" style="margin-bottom:16px;">
+      <span class="mlb" style="width:80px;">Accuracy</span>
+      <div class="mb-bar"><div class="mb-fill" style="width:{{ detail.accuracy }}%;background:linear-gradient(90deg,#6366f1,#8b5cf6);"></div></div>
+      <span class="mv" style="color:#6366f1;">{{ detail.accuracy }}%</span>
+    </div>
+    <div class="mr" style="margin-bottom:16px;">
+      <span class="mlb" style="width:80px;">Precision</span>
+      <div class="mb-bar"><div class="mb-fill" style="width:{{ detail.precision }}%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);"></div></div>
+      <span class="mv" style="color:#8b5cf6;">{{ detail.precision }}%</span>
+    </div>
+    <div class="mr" style="margin-bottom:16px;">
+      <span class="mlb" style="width:80px;">Recall</span>
+      <div class="mb-bar"><div class="mb-fill" style="width:{{ detail.recall }}%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+      <span class="mv" style="color:#10b981;">{{ detail.recall }}%</span>
+    </div>
+    <div class="mr">
+      <span class="mlb" style="width:80px;">F1-Score</span>
+      <div class="mb-bar"><div class="mb-fill" style="width:{{ detail.f1 }}%;background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div></div>
+      <span class="mv" style="color:#f59e0b;">{{ detail.f1 }}%</span>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title" style="font-size:.85rem;">All Models Comparison</div>
+    {% for name, m in metrics.items %}
+    <div style="margin-bottom:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--rs);{% if name == selected %}border-color:var(--primary);background:rgba(99,102,241,.04);{% endif %}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:.8rem;font-weight:700;{% if name == selected %}color:var(--primary);{% endif %}">{{ name }}</span>
+        <span class="b b-pr">{{ m.accuracy }}%</span>
+      </div>
+      <div class="mb-bar"><div class="mb-fill" style="width:{{ m.accuracy }}%;background:{% if name == selected %}var(--primary){% else %}#d1d5db{% endif %};"></div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Confusion Matrix (Chart) -->
+  <div class="card">
+    <div class="card-title">🔲 Confusion Matrix — {{ selected }}</div>
+    {% if detail.cm %}
+    <div class="cwl"><canvas id="cmChart"></canvas></div>
+    <div style="margin-top:12px;font-size:.75rem;color:var(--muted);text-align:center;">
+      Classes: {% for c in class_names %}<span class="b b-pr" style="margin:2px;">{{ c }}</span>{% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">No confusion matrix data available.</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="card fi">
+  <div class="al al-wa">⚠️ No model metrics found. Please run <code>python ml_models/train_models.py</code> to train the models.</div>
+</div>
+{% endif %}
+
+{% if detail.cm %}
+<script>
+const cm      = {{ detail.cm|safe }};
+const classes = {{ class_names|safe }};
+const n       = classes.length;
+const labels  = [];
+const data    = [];
+const colors  = [];
+
+for(let r=0;r<n;r++){
+  for(let c=0;c<n;c++){
+    labels.push(`${classes[r]} → ${classes[c]}`);
+    data.push({x:c,y:r,v:cm[r][c]});
+    const isCorrect = r===c;
+    const intensity = Math.min(cm[r][c]/Math.max(...cm.flat())*0.8+0.2,1);
+    colors.push(isCorrect?`rgba(99,102,241,${intensity})`:`rgba(239,68,68,${intensity*0.6})`);
+  }
+}
+
+new Chart('cmChart',{
+  type:'bubble',
+  data:{datasets:[{data:data.map(d=>({x:d.x,y:d.y,r:Math.sqrt(d.v/cm.flat().reduce((a,b)=>a+b,0))*120+4})),backgroundColor:colors,borderColor:'rgba(255,255,255,0.8)',borderWidth:1}]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const d=data[ctx.dataIndex];return `${classes[d.y]} → ${classes[d.x]}: ${d.v}`;}}}},
+    scales:{
+      x:{min:-0.5,max:n-0.5,ticks:{callback:v=>classes[Math.round(v)]||'',font:{family:'Inter',size:10}},grid:{color:'#f3f4f6'}},
+      y:{min:-0.5,max:n-0.5,ticks:{callback:v=>classes[Math.round(v)]||'',font:{family:'Inter',size:10}},grid:{color:'#f3f4f6'},reverse:true}
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

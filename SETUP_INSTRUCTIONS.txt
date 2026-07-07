@@ -1,0 +1,72 @@
+==============================================================
+  AnyLog SCM — AI Supply Chain Management System
+  Django + Machine Learning College Project
+==============================================================
+
+QUICK START
+-----------
+1. Extract AnyLog_SCM_Django_Project.zip
+
+2. Install dependencies:
+   pip install django scikit-learn pandas numpy matplotlib seaborn xgboost joblib
+
+3. (Optional) Re-train models (already trained & saved):
+   cd ai_scm
+   python ml_models/train_models.py
+
+4. Run the server:
+   cd ai_scm
+   python manage.py runserver
+
+5. Open browser: http://127.0.0.1:8000
+
+LOGIN CREDENTIALS
+-----------------
+  Username: admin
+  Password: admin123
+  (Or click "Register" to create a new account)
+
+PROJECT STRUCTURE
+-----------------
+ai_scm/
+├── ai_scm/           → Django settings, urls
+├── scm_app/          → App: views, models, urls
+│   └── templates/    → HTML templates
+├── ml_models/        → Trained .pkl models + metrics JSON
+├── datasets/         → AI_Supply_Chain_Management_Dataset_50000.csv
+├── static/
+│   └── ml_outputs/   → Generated chart images
+├── db.sqlite3        → Database (500 shipments loaded)
+└── manage.py
+
+PAGES / FEATURES
+----------------
+  /               → Dashboard with KPIs and model overview
+  /metrics/       → Per-model: Accuracy, Precision, Recall, F1 + Confusion Matrix
+  /comparison/    → Multi-model bar, line, stacked, radar charts
+  /visualizations/→ 7 data charts (pie, bar, doughnut, line, polar)
+  /prediction/    → Predict delivery status with any of the 5 models
+  /shipments/     → Searchable/filterable table of 500 records
+
+ML MODELS TRAINED (on 50,000 rows → 80/20 split)
+--------------------------------------------------
+  1. Random Forest Classifier      ~75% accuracy
+  2. Logistic Regression           ~75% accuracy
+  3. Decision Tree Classifier      ~75% accuracy
+  4. Gradient Boosting Classifier  ~75% accuracy
+  5. KNN Classifier                ~71% accuracy
+
+  Target variable: delivery_status (On Time / Delayed / Cancelled)
+  Features: supplier_rating, lead_time_days, inventory_level,
+            distance_km, shipping_cost, warehouse_utilization,
+            delay_hours, product_category, transport_mode
+
+TECH STACK
+----------
+  Backend  : Python 3.x + Django 5/6
+  ML       : scikit-learn, joblib
+  Data     : pandas, numpy
+  Charts   : Chart.js (CDN), matplotlib/seaborn (server-side)
+  Database : SQLite
+  Frontend : HTML + CSS + JavaScript (no framework)
+==============================================================

@@ -1,0 +1,35 @@
+{% extends 'scm_app/base.html' %}
+{% block auth_content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-li">✨</div>
+      <h1>Create Account</h1>
+      <p>Join SCM Pro — AI Supply Chain System</p>
+    </div>
+    {% if form.errors %}
+    <div class="auth-err">
+      {% for field in form %}{% for err in field.errors %}⚠️ {{ err }}<br>{% endfor %}{% endfor %}
+      {% for err in form.non_field_errors %}⚠️ {{ err }}<br>{% endfor %}
+    </div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="auth-fg">
+        <label class="auth-lbl">Username</label>
+        <input class="auth-inp" type="text" name="username" id="id_username" placeholder="Choose a username" autocomplete="username" required>
+      </div>
+      <div class="auth-fg">
+        <label class="auth-lbl">Password</label>
+        <input class="auth-inp" type="password" name="password1" id="id_password1" placeholder="Create a password" autocomplete="new-password" required>
+      </div>
+      <div class="auth-fg">
+        <label class="auth-lbl">Confirm Password</label>
+        <input class="auth-inp" type="password" name="password2" id="id_password2" placeholder="Confirm your password" autocomplete="new-password" required>
+      </div>
+      <button type="submit" class="auth-btn">Create Account →</button>
+    </form>
+    <div class="auth-div">Already have an account? <a href="{% url 'login' %}" class="auth-link">Sign in here</a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Model Comparison{% endblock %}
+{% block page_title %}Model Comparison{% endblock %}
+{% block page_subtitle %}Side-by-side comparison of all trained delivery status classification models{% endblock %}
+{% block content %}
+
+{% if metrics %}
+<!-- Summary Cards -->
+<div class="g4 fi">
+  {% for name, m in metrics.items %}
+  <div class="sc {% cycle 'ind' 'vi' 'em' 'am' 're' 'cy' %} fi{{ forloop.counter }}">
+    <div class="sl">{{ name }}</div>
+    <div class="sv {% cycle 'ind' 'vi' 'em' 'am' 're' 'cy' %}">{{ m.accuracy }}%</div>
+    <div class="ss">F1: {{ m.f1 }}%</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Charts Grid -->
+<div class="g2 fi">
+  <div class="card">
+    <div class="card-title">📊 Accuracy Comparison</div>
+    <div class="cw"><canvas id="cAcc"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🎯 Precision Comparison</div>
+    <div class="cw"><canvas id="cPrec"></canvas></div>
+  </div>
+</div>
+
+<div class="g2 fi">
+  <div class="card">
+    <div class="card-title">📡 Recall Comparison</div>
+    <div class="cw"><canvas id="cRec"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">⚡ F1-Score Comparison</div>
+    <div class="cw"><canvas id="cF1"></canvas></div>
+  </div>
+</div>
+
+<div class="g2 fi">
+  <div class="card">
+    <div class="card-title">🕸️ Radar — All Metrics</div>
+    <div class="cwl"><canvas id="cRadar"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📈 Grouped Bar — All Metrics</div>
+    <div class="cwl"><canvas id="cGrouped"></canvas></div>
+  </div>
+</div>
+
+<!-- Detailed Table -->
+<div class="card fi">
+  <div class="card-title">📋 Detailed Metrics Table</div>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Best Metric</th></tr>
+      </thead>
+      <tbody>
+        {% for name, m in metrics.items %}
+        <tr>
+          <td><strong>{{ name }}</strong></td>
+          <td><span class="b b-pr">{{ m.accuracy }}%</span></td>
+          <td>{{ m.precision }}%</td>
+          <td>{{ m.recall }}%</td>
+          <td>{{ m.f1 }}%</td>
+          <td>
+            {% if m.accuracy >= 75 %}<span class="b b-sf">★ High</span>
+            {% elif m.accuracy >= 70 %}<span class="b b-md">Average</span>
+            {% else %}<span class="b b-dl">Below Avg</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card fi">
+  <div class="al al-wa">⚠️ No model metrics found. Run <code>python ml_models/train_models.py</code> first.</div>
+</div>
+{% endif %}
+
+<script>
+const labels = {{ labels|safe }};
+const acc  = {{ acc|safe }};
+const prec = {{ prec|safe }};
+const rec  = {{ rec|safe }};
+const f1   = {{ f1|safe }};
+const C    = ['#6366f1','#8b5cf6','#10b981','#f59e0b','#ef4444','#06b6d4'];
+const base = {responsive:true,maintainAspectRatio:false};
+const noLeg={...base,plugins:{legend:{display:false}}};
+const sc={x:{grid:{display:false},ticks:{font:{family:'Inter',size:9}}},y:{grid:{color:'#f3f4f6'},min:0,max:100,ticks:{font:{family:'Inter',size:9}}}};
+
+function bar(id,data,color){
+  new Chart(id,{type:'bar',data:{labels,datasets:[{data,backgroundColor:color||C,borderRadius:6}]},options:{...noLeg,scales:sc}});
+}
+bar('cAcc',acc,'#6366f1'); bar('cPrec',prec,'#8b5cf6');
+bar('cRec',rec,'#10b981'); bar('cF1',f1,'#f59e0b');
+
+new Chart('cRadar',{
+  type:'radar',
+  data:{labels:['Accuracy','Precision','Recall','F1-Score'],
+    datasets:labels.map((l,i)=>({label:l,data:[acc[i],prec[i],rec[i],f1[i]],borderColor:C[i],backgroundColor:C[i]+'22',borderWidth:2,pointRadius:4}))},
+  options:{...base,scales:{r:{min:0,max:100,ticks:{font:{family:'Inter',size:9}},pointLabels:{font:{family:'Inter',size:10}}}},plugins:{legend:{labels:{font:{family:'Inter',size:10},boxWidth:10}}}}
+});
+
+new Chart('cGrouped',{
+  type:'bar',
+  data:{labels,datasets:[
+    {label:'Accuracy', data:acc, backgroundColor:'#6366f1',borderRadius:4},
+    {label:'Precision',data:prec,backgroundColor:'#8b5cf6',borderRadius:4},
+    {label:'Recall',   data:rec, backgroundColor:'#10b981',borderRadius:4},
+    {label:'F1-Score', data:f1,  backgroundColor:'#f59e0b',borderRadius:4},
+  ]},
+  options:{...base,scales:{x:{grid:{display:false},ticks:{font:{family:'Inter',size:8}}},y:{grid:{color:'#f3f4f6'},min:0,max:100}},plugins:{legend:{labels:{font:{family:'Inter',size:10},boxWidth:10}}}}
+});
+</script>
+{% endblock %}

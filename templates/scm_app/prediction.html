@@ -1,0 +1,128 @@
+{% extends 'scm_app/base.html' %}
+{% load scm_filters %}
+{% block title %}Delivery Delay Prediction{% endblock %}
+{% block page_title %}Delivery Delay Prediction{% endblock %}
+{% block page_subtitle %}Predict if a shipment will be On Time, Delayed, or Cancelled{% endblock %}
+{% block content %}
+<div class="g2">
+  <!-- Form -->
+  <div class="card fi">
+    <div class="card-title">🚚 Enter Shipment Details</div>
+    {% if error %}<div class="al al-er">❌ {{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="fg">
+        <label class="fl">Model Algorithm</label>
+        <select class="fc" name="model_name" id="model_name">
+          {% for m in model_list %}
+          <option value="{{ m }}">{{ m|title|cut:"_" }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Product Category</label>
+          <select class="fc" name="product_category" id="product_category">
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fl">Transport Mode</label>
+          <select class="fc" name="transport_mode" id="transport_mode">
+            {% for t in transports %}<option>{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Supplier Rating (1–5)</label>
+          <input class="fc" type="number" name="supplier_rating" id="supplier_rating" min="1" max="5" step="0.1" value="3.5" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Lead Time (days)</label>
+          <input class="fc" type="number" name="lead_time_days" id="lead_time_days" min="1" max="60" value="10" required>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Inventory Level</label>
+          <input class="fc" type="number" name="inventory_level" id="inventory_level" min="0" value="500" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Distance (km)</label>
+          <input class="fc" type="number" name="distance_km" id="distance_km" min="1" value="1000" required>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Shipping Cost ($)</label>
+          <input class="fc" type="number" name="shipping_cost" id="shipping_cost" step="0.01" min="0" value="500" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Warehouse Utilization (%)</label>
+          <input class="fc" type="number" name="warehouse_utilization" id="warehouse_utilization" min="0" max="100" step="0.1" value="70" required>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Delay Hours</label>
+        <input class="fc" type="number" name="delay_hours" id="delay_hours" min="0" value="0" required>
+        <div class="fh">Hours delayed so far (0 = no delay yet)</div>
+      </div>
+      <button type="submit" class="btn btn-p btn-lg btn-bl">🔮 Predict Delivery Status</button>
+    </form>
+  </div>
+
+  <!-- Result -->
+  <div>
+    {% if result %}
+    <div class="card fi">
+      <div class="card-title">🎯 Prediction Result</div>
+      <div class="rc rc-{{ result.label|lower|cut:' ' }}">
+        <div class="rl">
+          {% if result.label == 'On Time' %}✅{% elif result.label == 'Delayed' %}⏰{% else %}❌{% endif %}
+          {{ result.label }}
+        </div>
+        <div class="rs">Predicted by <strong>{{ result.model }}</strong></div>
+      </div>
+      {% if result.proba %}
+      <div style="margin-top:18px;">
+        <div style="font-size:.82rem;font-weight:700;margin-bottom:10px;">Class Probabilities</div>
+        {% for cls, prob in result.classes|zip:result.proba %}
+        <div class="pb-row">
+          <div class="pb-lbl"><span>{{ cls }}</span><span>{{ prob }}%</span></div>
+          <div class="pb-bar">
+            <div class="pb-fill" style="width:{{ prob }}%;background:{% if cls == 'On Time' %}#10b981{% elif cls == 'Delayed' %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="card fi">
+      <div class="card-title">ℹ️ How It Works</div>
+      <div style="font-size:.83rem;color:var(--muted);line-height:1.8;">
+        <p>This module predicts delivery status using:</p>
+        <ul style="margin:10px 0 0 16px;">
+          <li>🌲 Random Forest Classifier</li>
+          <li>📊 Logistic Regression</li>
+          <li>🌿 Decision Tree</li>
+          <li>🚀 Gradient Boosting</li>
+          <li>🔵 K-Nearest Neighbors</li>
+        </ul>
+        <p style="margin-top:12px;">Fill in the shipment details and click <strong>Predict</strong> to get results.</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card fi" style="margin-top:16px;">
+      <div class="card-title">🔗 Other Predictions</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{% url 'demand_forecast' %}" class="btn btn-s">📈 Demand Forecast</a>
+        <a href="{% url 'fraud_detection' %}" class="btn btn-s">🛡️ Fraud Detection</a>
+        <a href="{% url 'risk_analysis' %}" class="btn btn-s">⚠️ Risk Analysis</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

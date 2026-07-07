@@ -1,0 +1,14 @@
+{
+  "Logistic Regression": {
+    "accuracy": 50.19,
+    "precision": 50.07,
+    "recall": 42.91,
+    "f1": 46.22
+  },
+  "Random Forest": {
+    "accuracy": 50.22,
+    "precision": 50.1,
+    "recall": 46.58,
+    "f1": 48.28
+  }
+}

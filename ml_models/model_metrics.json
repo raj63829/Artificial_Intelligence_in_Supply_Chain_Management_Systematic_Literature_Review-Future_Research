@@ -1,0 +1,146 @@
+{
+  "Random Forest": {
+    "accuracy": 75.23,
+    "precision": 63.87,
+    "recall": 75.23,
+    "f1": 64.62,
+    "cm": [
+      [
+        0,
+        0,
+        298
+      ],
+      [
+        0,
+        1,
+        2177
+      ],
+      [
+        0,
+        2,
+        7522
+      ]
+    ],
+    "cm_image": "cm_random_forest.png"
+  },
+  "Logistic Regression": {
+    "accuracy": 75.24,
+    "precision": 56.61,
+    "recall": 75.24,
+    "f1": 64.61,
+    "cm": [
+      [
+        0,
+        0,
+        298
+      ],
+      [
+        0,
+        0,
+        2178
+      ],
+      [
+        0,
+        0,
+        7524
+      ]
+    ],
+    "cm_image": "cm_logistic_regression.png"
+  },
+  "Decision Tree": {
+    "accuracy": 74.91,
+    "precision": 62.77,
+    "recall": 74.91,
+    "f1": 64.82,
+    "cm": [
+      [
+        0,
+        2,
+        296
+      ],
+      [
+        0,
+        20,
+        2158
+      ],
+      [
+        4,
+        49,
+        7471
+      ]
+    ],
+    "cm_image": "cm_decision_tree.png"
+  },
+  "Gradient Boosting": {
+    "accuracy": 75.21,
+    "precision": 62.06,
+    "recall": 75.21,
+    "f1": 64.62,
+    "cm": [
+      [
+        0,
+        0,
+        298
+      ],
+      [
+        1,
+        1,
+        2176
+      ],
+      [
+        1,
+        3,
+        7520
+      ]
+    ],
+    "cm_image": "cm_gradient_boosting.png"
+  },
+  "KNN": {
+    "accuracy": 71.11,
+    "precision": 60.96,
+    "recall": 71.11,
+    "f1": 64.61,
+    "cm": [
+      [
+        0,
+        21,
+        277
+      ],
+      [
+        3,
+        147,
+        2028
+      ],
+      [
+        6,
+        554,
+        6964
+      ]
+    ],
+    "cm_image": "cm_knn.png"
+  },
+  "XGBoost": {
+    "accuracy": 74.87,
+    "precision": 59.7,
+    "recall": 74.87,
+    "f1": 64.58,
+    "cm": [
+      [
+        0,
+        3,
+        295
+      ],
+      [
+        0,
+        8,
+        2170
+      ],
+      [
+        0,
+        45,
+        7479
+      ]
+    ],
+    "cm_image": "cm_xgboost.png"
+  }
+}

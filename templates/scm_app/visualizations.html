@@ -1,0 +1,58 @@
+{% extends 'scm_app/base.html' %}
+{% block title %}Data Visualizations{% endblock %}
+{% block page_title %}Data Visualizations{% endblock %}
+{% block page_subtitle %}Interactive charts powered by Chart.js — 50,000 shipment records{% endblock %}
+{% block content %}
+
+<div class="g3 fi">
+  <div class="card">
+    <div class="card-title">🚚 Delivery Status Distribution</div>
+    <div class="cw"><canvas id="cDs"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🛡️ Fraud Distribution</div>
+    <div class="cw"><canvas id="cFraud"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">⚠️ Risk Level Distribution</div>
+    <div class="cw"><canvas id="cRisk"></canvas></div>
+  </div>
+</div>
+
+<div class="g2 fi">
+  <div class="card">
+    <div class="card-title">📦 Shipments by Product Category</div>
+    <div class="cwl"><canvas id="cCat"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🚂 Transport Mode Breakdown</div>
+    <div class="cwl"><canvas id="cTm"></canvas></div>
+  </div>
+</div>
+
+<div class="g2 fi">
+  <div class="card">
+    <div class="card-title">💰 Avg Shipping Cost by Transport Mode</div>
+    <div class="cw"><canvas id="cCost"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">😊 Avg Customer Satisfaction by Category</div>
+    <div class="cw"><canvas id="cSat"></canvas></div>
+  </div>
+</div>
+
+<script>
+const C=['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316'];
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:'Inter',size:11},boxWidth:12}}}};
+const noLeg={...base,plugins:{...base.plugins,legend:{display:false}}};
+const sc={x:{grid:{display:false},ticks:{font:{family:'Inter',size:9}}},y:{grid:{color:'#f3f4f6'},ticks:{font:{family:'Inter',size:9}}}};
+
+new Chart('cDs',{type:'doughnut',data:{labels:{{ ds_labels|safe }},datasets:[{data:{{ ds_values|safe }},backgroundColor:C,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},options:{...base,cutout:'60%'}});
+new Chart('cFraud',{type:'doughnut',data:{labels:{{ fraud_labels|safe }},datasets:[{data:{{ fraud_values|safe }},backgroundColor:['#10b981','#ef4444'],borderWidth:2,borderColor:'#fff',hoverOffset:6}]},options:{...base,cutout:'60%'}});
+new Chart('cRisk',{type:'pie',data:{labels:{{ risk_labels|safe }},datasets:[{data:{{ risk_values|safe }},backgroundColor:['#10b981','#f59e0b','#ef4444'],borderWidth:2,borderColor:'#fff',hoverOffset:6}]},options:base});
+new Chart('cCat',{type:'bar',data:{labels:{{ cat_labels|safe }},datasets:[{data:{{ cat_values|safe }},backgroundColor:C,borderRadius:6}]},options:{...noLeg,scales:sc}});
+new Chart('cTm',{type:'bar',data:{labels:{{ tm_labels|safe }},datasets:[{data:{{ tm_values|safe }},backgroundColor:['#6366f1','#8b5cf6','#06b6d4','#10b981'],borderRadius:6}]},options:{...noLeg,indexAxis:'y',scales:{x:{grid:{color:'#f3f4f6'}},y:{grid:{display:false}}}}});
+new Chart('cCost',{type:'bar',data:{labels:{{ cost_labels|safe }},datasets:[{data:{{ cost_values|safe }},backgroundColor:'#f59e0b',borderRadius:5}]},options:{...noLeg,scales:sc}});
+new Chart('cSat',{type:'bar',data:{labels:{{ sat_labels|safe }},datasets:[{data:{{ sat_values|safe }},backgroundColor:'#10b981',borderRadius:5}]},options:{...noLeg,scales:{...sc,y:{...sc.y,min:0,max:5}}}});
+</script>
+{% endblock %}

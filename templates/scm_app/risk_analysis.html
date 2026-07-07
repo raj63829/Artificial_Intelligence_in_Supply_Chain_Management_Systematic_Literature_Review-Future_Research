@@ -1,0 +1,125 @@
+{% extends 'scm_app/base.html' %}
+{% load scm_filters %}
+{% block title %}Risk Analysis{% endblock %}
+{% block page_title %}Risk Analysis{% endblock %}
+{% block page_subtitle %}Classify supply chain risk as Low, Medium, or High using XGBoost{% endblock %}
+{% block content %}
+<div class="g2">
+  <div class="card fi">
+    <div class="card-title">⚠️ Shipment Parameters</div>
+    {% if error %}<div class="al al-er">❌ {{ error }}</div>{% endif %}
+    {% if not metrics %}
+    <div class="al al-wa">⚠️ Risk model not found. Run <code>python ml_models/train_models.py</code> first.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Product Category</label>
+          <select class="fc" name="product_category" id="product_category">
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fl">Transport Mode</label>
+          <select class="fc" name="transport_mode" id="transport_mode">
+            {% for t in transports %}<option>{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Supplier Rating (1–5)</label>
+          <input class="fc" type="number" name="supplier_rating" id="supplier_rating" step="0.1" min="1" max="5" value="3.5" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Lead Time (days)</label>
+          <input class="fc" type="number" name="lead_time_days" id="lead_time_days" value="10" required>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Inventory Level</label>
+          <input class="fc" type="number" name="inventory_level" id="inventory_level" value="500" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Distance (km)</label>
+          <input class="fc" type="number" name="distance_km" id="distance_km" value="1000" required>
+        </div>
+      </div>
+      <div class="g2" style="gap:10px;">
+        <div class="fg">
+          <label class="fl">Shipping Cost ($)</label>
+          <input class="fc" type="number" name="shipping_cost" id="shipping_cost" step="0.01" value="500" required>
+        </div>
+        <div class="fg">
+          <label class="fl">Warehouse Utilization (%)</label>
+          <input class="fc" type="number" name="warehouse_utilization" id="warehouse_utilization" step="0.1" min="0" max="100" value="70" required>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Delay Hours</label>
+        <input class="fc" type="number" name="delay_hours" id="delay_hours" value="0" required>
+      </div>
+      <button type="submit" class="btn btn-p btn-lg btn-bl">⚠️ Analyze Risk</button>
+    </form>
+  </div>
+
+  <div>
+    {% if result %}
+    <div class="card fi">
+      <div class="card-title">🎯 Risk Assessment</div>
+      <div class="rc rc-{{ result.level|lower }}">
+        <div class="rl">
+          {% if result.level == 'Low' %}🟢{% elif result.level == 'Medium' %}🟡{% else %}🔴{% endif %}
+          {{ result.level }} Risk
+        </div>
+        <div class="rs">Assessed by <strong>{{ result.model }}</strong></div>
+      </div>
+      {% if result.proba %}
+      <div style="margin-top:18px;">
+        <div style="font-size:.82rem;font-weight:700;margin-bottom:10px;">Risk Level Probabilities</div>
+        {% for level, prob in "Low,Medium,High"|split:","|zip:result.proba %}
+        <div class="pb-row">
+          <div class="pb-lbl"><span>{{ level }}</span><span>{{ prob }}%</span></div>
+          <div class="pb-bar">
+            <div class="pb-fill" style="width:{{ prob }}%;background:{% if level == 'Low' %}#10b981{% elif level == 'Medium' %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div style="margin-top:16px;padding:10px 13px;background:rgba(99,102,241,.06);border-radius:8px;font-size:.8rem;color:var(--muted);">
+        <strong>Risk Scale:</strong> Low (0–0.33) · Medium (0.33–0.66) · High (0.66–1.0)
+      </div>
+    </div>
+    {% else %}
+    <div class="card fi">
+      <div class="card-title">ℹ️ About Risk Analysis</div>
+      <div style="font-size:.83rem;color:var(--muted);line-height:1.8;">
+        <p>Risk is classified into 3 levels:</p>
+        <div style="margin:12px 0;display:flex;flex-direction:column;gap:8px;">
+          <div style="padding:8px 12px;background:#d1fae5;border-radius:7px;display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;color:#065f46;">🟢 Low Risk (score 0.00–0.33)</div>
+          <div style="padding:8px 12px;background:#fef3c7;border-radius:7px;display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;color:#92400e;">🟡 Medium Risk (score 0.33–0.66)</div>
+          <div style="padding:8px 12px;background:#fee2e2;border-radius:7px;display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;color:#991b1b;">🔴 High Risk (score 0.66–1.00)</div>
+        </div>
+        <p>Algorithm: <strong>XGBoost Classifier</strong> trained on 50,000 records.</p>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if metrics %}
+    <div class="card fi" style="margin-top:16px;">
+      <div class="card-title">📊 Model Performance</div>
+      {% for mname, m in metrics.items %}
+      <div style="padding:12px;border:1px solid var(--border);border-radius:var(--rs);">
+        <div style="font-size:.82rem;font-weight:700;margin-bottom:8px;color:var(--primary);">{{ mname }}</div>
+        <div class="mr"><span class="mlb" style="width:70px;">Accuracy</span><div class="mb-bar"><div class="mb-fill" style="width:{{ m.accuracy }}%;background:#6366f1;"></div></div><span class="mv">{{ m.accuracy }}%</span></div>
+        <div class="mr"><span class="mlb" style="width:70px;">F1 Score</span><div class="mb-bar"><div class="mb-fill" style="width:{{ m.f1 }}%;background:#10b981;"></div></div><span class="mv">{{ m.f1 }}%</span></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
